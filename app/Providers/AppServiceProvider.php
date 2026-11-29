@@ -1,1 +1,21 @@
-<?php echo. echo namespace App\Providers; echo. echo use Illuminate\Support\Facades\URL; echo use Illuminate\Support\ServiceProvider; echo. echo class AppServiceProvider extends ServiceProvider echo { echo     public function register(): void echo     { echo         // echo     } echo. echo     public function boot(): void echo     { echo         if ($this->app->environment('production')) { echo             URL::forceScheme('https'); echo         } echo     } echo } 
+<?php
+
+namespace App\Providers;
+
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\ServiceProvider;
+
+class AppServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        //
+    }
+
+    public function boot(): void
+    {
+        if ($this->app->environment('production')) {
+            URL::forceScheme('https');
+        }
+    }
+}
