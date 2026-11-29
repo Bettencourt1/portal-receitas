@@ -25,7 +25,7 @@
                 </div>
             @endif
 
-            <form method="POST" action="{{ route('recipes.update', $recipe) }}"
+            <form method="POST" action="{{ route('recipes.update', $recipe) }}" enctype="multipart/form-data"
                   style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); display: flex; flex-direction: column; gap: 20px;">
                 @csrf
                 @method('PUT')
@@ -85,14 +85,24 @@
                     </div>
                 </div>
 
-                <div>
-                    <label for="image_url" style="display: block; font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px;">
-                        URL da imagem (opcional)
-                    </label>
-                    <input type="url" id="image_url" name="image_url"
-                           value="{{ old('image_url', $recipe->image_url) }}"
-                           placeholder="https://..."
-                           style="width: 100%; box-sizing: border-box; padding: 9px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; color: #111827; background-color: #ffffff;">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;">
+                    <div>
+                        <label for="image_file" style="display: block; font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px;">
+                            Substituir fotografia (JPG, PNG, WEBP — máx. 2 MB)
+                        </label>
+                        <input type="file" id="image_file" name="image_file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                               style="width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 13px; color: #111827; background-color: #ffffff;">
+                    </div>
+
+                    <div>
+                        <label for="image_url" style="display: block; font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px;">
+                            URL da imagem (opcional)
+                        </label>
+                        <input type="url" id="image_url" name="image_url"
+                               value="{{ old('image_url', $recipe->image_url) }}"
+                               placeholder="https://..."
+                               style="width: 100%; box-sizing: border-box; padding: 9px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; color: #111827; background-color: #ffffff;">
+                    </div>
                 </div>
 
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px;">

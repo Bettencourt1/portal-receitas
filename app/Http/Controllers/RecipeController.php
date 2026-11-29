@@ -6,6 +6,8 @@ use App\Models\Category;
 use App\Models\Recipe;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Validation\ValidationException;
 
 class RecipeController
 {
@@ -59,6 +61,11 @@ class RecipeController
             $this->messages()
         );
 
+        if ($request->hasFile('image_file')) {
+            $validated['image_url'] = $this->uploadToCloudinary($request->file('image_file'));
+        }
+
+        unset($validated['image_file']);
         $validated['user_id'] = Auth::id();
 
         Recipe::create($validated);
@@ -99,6 +106,14 @@ class RecipeController
             $this->messages()
         );
 
+        if ($request->hasFile('image_file')) {
+            $validated['image_url'] = $this->uploadToCloudinary($request->file('image_file'));
+        } elseif (empty($validated['image_url']) && $recipe->image_url) {
+            $validated['image_url'] = $recipe->image_url;
+        }
+
+        unset($validated['image_file']);
+
         $recipe->update($validated);
 
         return redirect()->route('recipes.index')
@@ -116,6 +131,45 @@ class RecipeController
             ->with('success', 'Receita removida com sucesso!');
     }
 
+    private function uploadToCloudinary($file): string
+    {
+        $cloudName = env('CLOUDINARY_CLOUD_NAME');
+        $apiKey = env('CLOUDINARY_API_KEY');
+        $apiSecret = env('CLOUDINARY_API_SECRET');
+
+        if (! $cloudName || ! $apiKey || ! $apiSecret) {
+            throw ValidationException::withMessages([
+                'image_file' => 'As credenciais do Cloudinary não estão configuradas no servidor.',
+            ]);
+        }
+
+        $timestamp = time();
+        $folder = 'portal-receitas';
+        $signaturePayload = "folder={$folder}&timestamp={$timestamp}{$apiSecret}";
+        $signature = sha1($signaturePayload);
+
+        $response = Http::timeout(30)
+            ->attach(
+                'file',
+                file_get_contents($file->getRealPath()),
+                $file->getClientOriginalName()
+            )
+            ->post("https://api.cloudinary.com/v1_1/{$cloudName}/image/upload", [
+                'api_key' => $apiKey,
+                'timestamp' => $timestamp,
+                'folder' => $folder,
+                'signature' => $signature,
+            ]);
+
+        if (! $response->successful() || empty($response->json('secure_url'))) {
+            throw ValidationException::withMessages([
+                'image_file' => 'Não foi possível enviar a imagem para o Cloudinary. Tenta novamente.',
+            ]);
+        }
+
+        return $response->json('secure_url');
+    }
+
     private function rules(): array
     {
         return [
@@ -124,6 +178,7 @@ class RecipeController
             'ingredients' => ['required', 'string', 'min:10'],
             'instructions' => ['required', 'string', 'min:10'],
             'prep_time' => ['nullable', 'integer', 'min:1', 'max:1440'],
+            'image_file' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'image_url' => ['nullable', 'url', 'max:2048'],
         ];
     }
@@ -143,6 +198,9 @@ class RecipeController
             'prep_time.integer' => 'O tempo de preparação deve ser um número inteiro (em minutos).',
             'prep_time.min' => 'O tempo de preparação deve ser de pelo menos :min minuto.',
             'prep_time.max' => 'O tempo de preparação não pode exceder :max minutos.',
+            'image_file.image' => 'O ficheiro selecionado tem de ser uma imagem.',
+            'image_file.mimes' => 'A imagem deve estar num dos formatos: JPG, JPEG, PNG ou WEBP.',
+            'image_file.max' => 'A imagem não pode exceder 2 MB.',
             'image_url.url' => 'Introduz um URL de imagem válido (ex.: https://...).',
             'image_url.max' => 'O URL da imagem é demasiado longo.',
         ];
